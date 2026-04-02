@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+ 
+  
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="script.js">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Village Shift PRO+</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);color:white;}
+.hidden{display:none;}
+
+/* Login */
+.login{height:100vh;display:flex;justify-content:center;align-items:center;}
+.login-box{background:rgba(255,255,255,0.1);padding:30px;border-radius:20px;text-align:center;width:320px;backdrop-filter:blur(15px);}
+.login-box input{width:100%;padding:12px;margin:10px 0;border:none;border-radius:10px;}
+.login-box button{width:100%;padding:12px;border:none;border-radius:10px;background:#ff4b2b;color:white;font-weight:bold;cursor:pointer;}
+.links{margin-top:10px;font-size:13px;}
+.links span{cursor:pointer;color:#00c6ff;margin:5px;display:inline-block;}
+
+/* Header */
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;background:rgba(0,0,0,0.5);} 
+header .right button{width:auto;padding:6px 10px;margin-left:6px}
+
+/* Cards */
+.card{background:rgba(255,255,255,0.08);margin:15px auto;padding:15px;width:350px;border-radius:20px;text-align:center;backdrop-filter:blur(15px);box-shadow:0 10px 30px rgba(0,0,0,0.5);} 
+input,select{width:92%;padding:10px;margin:8px;border:none;border-radius:8px;}
+button{width:92%;padding:10px;margin-top:8px;border:none;border-radius:8px;background:linear-gradient(45deg,#ff416c,#ff4b2b);color:white;cursor:pointer;}
+button:hover{transform:scale(1.05);} 
+
+#suggestions{background:white;color:black;border-radius:8px;max-height:140px;overflow:auto;text-align:left;}
+#suggestions div{padding:6px;cursor:pointer;}
+#suggestions div:hover{background:#ddd;}
+
+#map{height:220px;border-radius:10px;margin-top:10px;}
+.payment img{width:150px;margin:10px;border-radius:10px;}
+
+ul{list-style:none;}li{background:rgba(255,255,255,0.2);margin:5px;padding:6px;border-radius:6px;}
+.small{font-size:12px;opacity:.8}
+.toggle{background:#222;border-radius:20px;padding:5px 10px}
+.light{background:linear-gradient(135deg,#e0eafc,#cfdef3);color:#111}
+</style>
+</head>
+<body>
+
+<!-- LOGIN / REGISTER / FORGOT -->
+<div class="login" id="loginPage">
+  <div class="login-box">
+    <h2 id="title">🔐 Login</h2>
+
+    <input id="user" placeholder="Enter Name">
+    <input id="pass" type="password" placeholder="Password">
+    <input id="extra" class="hidden" placeholder="Email / Phone">
+
+    <button onclick="mainAction()" id="actionBtn">Login</button>
+
+    <div class="links">
+      <span onclick="showLogin()">Login</span>
+      <span onclick="showRegister()">Register</span>
+      <span onclick="showForgot()">Forgot?</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+<header>
+  <h3>🚜 The Village Shift PRO+</h3>
+  <div class="right">
+    <button onclick="toggleTheme()">🌙/☀️</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="card">
+<h3>👤 Profile</h3>
+<p id="profileName"></p>
+<p class="small">Local rides • Delivery • Emergency</p>
+</div>
+
+<div class="card">
+<h3>🔍 Search State</h3>
+<input id="search" onkeyup="searchState()" placeholder="Type state name (e.g. Uttar Pradesh)">
+<div id="suggestions"></div>
+</div>
+
+<div class="card">
+<h3>🗺️ Map (Uttar Pradesh default)</h3>
+<div id="map"></div>
+<p class="small">Tip: Pickup/Drop fill karo to route pin set hoga</p>
+</div>
+
+<div class="card">
+<h3>🚖 Book Ride</h3>
+<input id="pickup" placeholder="Pickup (e.g. Jaunpur)">
+<input id="drop" placeholder="Drop (e.g. Varanasi)">
+<select id="vehicle">
+<option value="20">Bike ₹20/km</option>
+<option value="40">Auto ₹40/km</option>
+<option value="80">Car ₹80/km</option>
+</select>
+<button onclick="bookRide()">Book Ride</button>
+<p id="status"></p>
+</div>
+
+<div class="card">
+<button onclick="emergency()">🚨 Emergency Ride</button>
+<button onclick="delivery()">📦 Delivery</button>
+</div>
+
+<div class="card payment">
+<h3>💳 Payment</h3>
+<img src="qr.png" alt="UPI QR">
+<p>UPI: <b>rahul123@paytm</b></p>
+<p class="small">👉 Yahan apni UPI ID ya QR replace karo (qr.png)</p>
+<button onclick="paid()">Paid</button>
+</div>
+
+<div class="card">
+<h3>📜 History</h3>
+<ul id="history"></ul>
+</div>
+
+</div>
+
+<script>
+let mode="login";
+let currentUser="";
+let map, marker;
+
+function showLogin(){mode="login";title.innerText="🔐 Login";extra.classList.add('hidden');actionBtn.innerText="Login";}
+function showRegister(){mode="register";title.innerText="📝 Register";extra.classList.remove('hidden');extra.placeholder="Email";actionBtn.innerText="Register";}
+function showForgot(){mode="forgot";title.innerText="🔑 Reset Password";extra.classList.remove('hidden');extra.placeholder="Enter Email";actionBtn.innerText="Reset";}
+
+function mainAction(){
+ if(mode==="login"){
+  if(user.value && pass.value){
+    currentUser=user.value;profileName.innerText="Welcome, "+currentUser;
+    loginPage.style.display='none';app.classList.remove('hidden');initMap();
+  } else alert("Fill all fields");
+ }
+ if(mode==="register"){alert("Registered Successfully ✅");showLogin();}
+ if(mode==="forgot"){alert("Reset link sent 📩");showLogin();}
+}
+
+function logout(){location.reload();}
+
+function toggleTheme(){document.body.classList.toggle('light');}
+
+// STATES (UP focused + all India)
+let states=["Uttar Pradesh","Bihar","Delhi","Maharashtra","Gujarat","Punjab","Rajasthan","Haryana","Madhya Pradesh","West Bengal","Uttarakhand","Jharkhand","Chhattisgarh"];
+function searchState(){
+ let input=search.value.toLowerCase();suggestions.innerHTML='';
+ states.filter(s=>s.toLowerCase().includes(input)).forEach(s=>{
+  let d=document.createElement('div');d.innerText=s;
+  d.onclick=()=>{search.value=s;suggestions.innerHTML=''; if(s==="Uttar Pradesh") centerUP();};
+  suggestions.appendChild(d);
+ });
+}
+
+// MAP (Default: Uttar Pradesh)
+function initMap(){
+ const up={lat:26.8467,lng:80.9462}; // Lucknow
+ map=new google.maps.Map(document.getElementById('map'),{center:up,zoom:7});
+ marker=new google.maps.Marker({position:up,map:map,title:'Uttar Pradesh'});
+}
+function centerUP(){
+ const up={lat:26.8467,lng:80.9462};
+ map.setCenter(up);map.setZoom(7);
+ marker.setPosition(up);
+}
+
+// AUTOCOMPLETE FOR PICKUP & DROP (cities/places)
+let places=["Jaunpur","Varanasi","Lucknow","Prayagraj","Gorakhpur","Kanpur","Delhi","Mumbai","Patna","Ayodhya","Mirzapur"];
+
+function autoSuggest(inputId, boxId){
+ let val=document.getElementById(inputId).value.toLowerCase();
+ let box=document.getElementById(boxId);
+ box.innerHTML='';
+ places.filter(p=>p.toLowerCase().includes(val)).forEach(p=>{
+   let d=document.createElement('div');
+   d.innerText=p;
+   d.onclick=()=>{document.getElementById(inputId).value=p;box.innerHTML='';};
+   box.appendChild(d);
+ });
+}
+
+// Attach events
+pickup.addEventListener('keyup',()=>autoSuggest('pickup','pickupBox'));
+drop.addEventListener('keyup',()=>autoSuggest('drop','dropBox'));
+
+// simple distance estimate (dummy km based on text length)
+function estimateKm(a,b){return Math.max(3, Math.min(25, Math.abs(a.length-b.length)+5));}
+
+// RIDE
+function bookRide(){
+ let p=pickup.value.trim(), d=drop.value.trim();
+ if(!p||!d){status.innerText="Enter pickup & drop";return;}
+ let rate=Number(vehicle.value);
+ let km=estimateKm(p,d);
+ let fare=km*rate;
+ status.innerText=`Booked: ${p} → ${d} | ~${km} km | ₹${fare}`;
+ let li=document.createElement('li');li.innerText=`${p} → ${d} | ${km} km | ₹${fare}`;
+ history.appendChild(li);
+}
+
+function emergency(){status.innerText="Emergency Coming 🚨";}
+function delivery(){status.innerText="Delivery Booked 📦";}
+function paid(){alert('Payment Done');}
+// ANIMATIONS (3D + smooth)
+
+// Card hover 3D tilt
+document.querySelectorAll('.card').forEach(card=>{
+ card.addEventListener('mousemove',(e)=>{
+  let x=e.offsetX;
+  let y=e.offsetY;
+  let centerX=card.offsetWidth/2;
+  let centerY=card.offsetHeight/2;
+  let rotateX=(y-centerY)/10;
+  let rotateY=(centerX-x)/10;
+  card.style.transform=`rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+ });
+ card.addEventListener('mouseleave',()=>{
+  card.style.transform='rotateX(0) rotateY(0) scale(1)';
+ });
+});
+
+// Button click animation
+document.querySelectorAll('button').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  btn.style.transform='scale(0.9)';
+  setTimeout(()=>btn.style.transform='scale(1)',150);
+ });
+});
+
+// Page load animation
+window.onload=()=>{
+ document.querySelectorAll('.card').forEach((c,i)=>{
+  c.style.opacity=0;
+  c.style.transform='translateY(50px)';
+  setTimeout(()=>{
+    c.style.transition='0.6s';
+    c.style.opacity=1;
+    c.style.transform='translateY(0)';
+  },i*150);
+ });
+};
+
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY"></script>
+
+</body>
+</html>
